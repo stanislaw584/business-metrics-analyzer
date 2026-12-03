@@ -1,0 +1,49 @@
+================================ tests coverage ================================
+_______________ coverage: platform darwin, python 3.14.0-final-0 _______________
+
+Name                                         Stmts   Miss  Cover   Missing
+--------------------------------------------------------------------------
+src/__init__.py                                  0      0   100%
+src/api/__init__.py                              0      0   100%
+src/api/dependencies.py                          3      1    67%   5
+src/api/main.py                                 77      1    99%   40
+src/api/metrics.py                              43      0   100%
+src/api/rates.py                                19      1    95%   19
+src/database.py                                 16      3    81%   23-25
+src/domain/__init__.py                           0      0   100%
+src/domain/exceptions.py                        11      0   100%
+src/infrastructure/__init__.py                   0      0   100%
+src/infrastructure/external/__init__.py          0      0   100%
+src/infrastructure/external/rate_client.py      32      2    94%   23, 26
+src/models/__init__.py                           8      0   100%
+src/models/exchange_rate.py                      8      0   100%
+src/models/kpi.py                               17      1    94%   29
+src/models/metric_setting.py                    13      1    92%   24
+src/models/product.py                           16      1    94%   26
+src/models/report.py                            16      1    94%   26
+src/models/sale.py                              21      1    95%   40
+src/models/user.py                              19      1    95%   33
+src/queries.py                                  33      0   100%
+src/repositories/__init__.py                     0      0   100%
+src/repositories/base.py                        15      0   100%
+src/repositories/exchange_rate.py               10      0   100%
+src/repositories/kpi.py                         21      0   100%
+src/repositories/manager.py                     11      0   100%
+src/repositories/product.py                      4      0   100%
+src/repositories/sale.py                        16      0   100%
+src/schemas/__init__.py                          0      0   100%
+src/schemas/catalog.py                          18      0   100%
+src/schemas/kpi.py                              10      0   100%
+src/schemas/sale.py                             27      0   100%
+src/services/__init__.py                         0      0   100%
+src/services/kpi_service.py                     50      0   100%
+src/services/manager_service.py                 40      1    98%   17
+src/services/product_service.py                 33      1    97%   14
+src/services/sale_service.py                    38      1    97%   22
+src/uow.py                                      30      0   100%
+src/worker/__init__.py                           0      0   100%
+src/worker/celery_app.py                         4      0   100%
+src/worker/tasks.py                             11      0   100%
+--------------------------------------------------------------------------
+TOTAL                                          690     17    98%
+46 passed, 1 warning in 1.53s
