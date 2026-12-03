@@ -12,3 +12,5 @@ __pycache__/
 *.sqlite3
 .pytest_cache/
 venv/
+.coverage
+celerybeat-schedule*

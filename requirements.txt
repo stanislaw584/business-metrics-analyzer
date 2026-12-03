@@ -17,3 +17,13 @@ python-dotenv
 pytest
 # Для PostgreSQL (необязательно):
 # psycopg2-binary
+pydantic>=2
+fastapi
+uvicorn
+httpx
+tenacity
+celery[redis]
+redis
+pytest-asyncio
+pytest-cov
+respx

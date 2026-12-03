@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 class Sale(Base):
     __tablename__ = "sales"
     __table_args__ = (
-        CheckConstraint("revenue >= 0", name="ck_sales_revenue"),
+        CheckConstraint("revenue > 0", name="ck_sales_revenue"),
         CheckConstraint("cost >= 0", name="ck_sales_cost"),
         CheckConstraint("orders_count >= 1", name="ck_sales_orders_count"),
         Index("idx_sales_month", "month"),

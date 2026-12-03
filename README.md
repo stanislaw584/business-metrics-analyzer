@@ -49,6 +49,34 @@ python -m pytest tests/ -v        # тесты запросов, моделей 
 
 Для PostgreSQL достаточно установить `psycopg2-binary` и указать `DATABASE_URL` в `.env`.
 
+## Бизнес-логика (ПЗ № 6)
+
+```bash
+docker compose up --build -d
+docker compose exec api python -m scripts.seed_data
+```
+
+Команда наполнения нужна один раз для новой базы. Интерактивная документация доступна по адресу http://localhost:8000/docs. Через неё можно создать продажу, изменить затраты, проверить запрет удаления менеджера с заказами и запустить расчёт за месяц.
+
+| Действие | Запрос |
+|---|---|
+| Продажи за месяц | `GET /sales?month=2026-01` |
+| Импорт курсов | `POST /rates/import` с телом `[["USD","EUR"],["GBP","USD"]]` |
+| Поставить пересчёт в очередь | `POST /kpi/recalculate/2026-01` |
+| Узнать статус и результат | `GET /tasks/{task_id}` |
+| Проверить сохранённые показатели | `GET /kpi?month=2026-01` |
+
+В модели ПЗ № 5 менеджер — пользователь с ролью `manager`, число заказов хранится в `Sale.orders_count`, месячный показатель хранится в `Kpi`. Сервисный слой использует эти же таблицы. Для подсчёта среднего чека сервис делит общую выручку на суммарное число заказов.
+
+Локальные проверки после установки зависимостей:
+
+```bash
+python -m pytest --cov=src --cov-report=term-missing
+python -m scripts.benchmark_rates
+```
+
+Описание реализации: [курсы валют](docs/services/rate_client.md), [замер времени](docs/services/async_vs_sync.md), [фоновый пересчёт](docs/services/background_tasks.md).
+
 ## Структура проекта
 
 ```text
