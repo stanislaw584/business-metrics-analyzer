@@ -51,6 +51,8 @@ python -m pytest tests/ -v        # тесты запросов, моделей 
 
 ## Бизнес-логика (ПЗ № 6)
 
+[Задание 9. Фоновые задачи](docs/services/background_tasks.md) — **вариант А (Celery + Redis)**. Выполнили Удовенко Станислав и Иващенко Максим.
+
 [Ответы на 12 контрольных вопросов](docs/control_questions_pz6.md)
 
 ```bash
