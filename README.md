@@ -51,6 +51,8 @@ python -m pytest tests/ -v        # тесты запросов, моделей 
 
 ## Бизнес-логика (ПЗ № 6)
 
+[Ответы на 12 контрольных вопросов](docs/control_questions_pz6.md)
+
 ```bash
 docker compose up --build -d
 docker compose exec api python -m scripts.seed_data
