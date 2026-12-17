@@ -62,6 +62,8 @@ def test_demo_page(client):
     assert page.status_code == 200
     assert "Celery" in page.text
     assert "Response time" in page.text
+    assert "Список товаров" in page.text
+    assert "Импорт двух курсов" in page.text
     assert "recalculate-local" not in page.text
     assert "Вариант Б" not in page.text
 

@@ -17,6 +17,7 @@
     main { max-width: 980px; margin: 0 auto; padding: 28px 20px 56px; }
     h1 { margin: 0 0 8px; font-size: 34px; font-weight: 650; letter-spacing: -0.02em; }
     h2 { margin: 28px 0 8px; font-size: 22px; }
+    h3 { margin: 16px 0 6px; font-size: 16px; color: var(--muted); font-weight: 650; }
     p { margin: 0; }
     .lead { color: var(--muted); max-width: 70ch; }
     .controls, .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin: 16px 0; }
@@ -64,17 +65,53 @@
     <pre id="body">—</pre>
 
     <h2>Остальные запросы</h2>
-    <p class="lead">У каждого запроса своё response time: сервер отвечает только когда операция закончена. Фоновой очереди здесь нет.</p>
-    <div class="actions">
-      <button type="button" data-action="sales">Продажи за месяц</button>
-      <button type="button" data-action="missing">Продажа не найдена</button>
-      <button type="button" data-action="zero">Нулевая выручка</button>
-      <button type="button" data-action="create">Создать продажу</button>
-      <button type="button" data-action="update">Изменить затраты</button>
-      <button type="button" data-action="remove">Удалить созданную продажу</button>
-      <button type="button" data-action="manager">Менеджер с заказами</button>
-      <button type="button" data-action="kpi">Сохранённые показатели</button>
-      <button type="button" data-action="rate">Курс USD/EUR</button>
+    <p class="lead">Каждая кнопка отправляет один запрос и пишет строку в таблицу: адрес, код ответа, response time и короткий ответ. Здесь сервер заканчивает работу до ответа, очереди нет.</p>
+    <p class="lead">Коды: 200 — прочитали, 201 — создали, 204 — удалили, 404 — такой записи нет, 409 — операция конфликтует с данными, 422 — поля заполнены неправильно.</p>
+    <p id="hint" class="lead"></p>
+    <div id="actions">
+      <h3>Продажи</h3>
+      <div class="actions">
+        <button type="button" data-action="sales" data-hint="Читаем список продаж за выбранный месяц.">Продажи за месяц</button>
+        <button type="button" data-action="oneSale" data-hint="Берём одну существующую продажу по её номеру.">Одна продажа</button>
+        <button type="button" data-action="missing" data-hint="Просим продажу 999999. Её нет, поэтому сервер отвечает 404.">Продажа не найдена</button>
+        <button type="button" data-action="zero" data-hint="Пытаемся записать продажу с нулевой выручкой. Сервер отклоняет такие данные, код 422.">Нулевая выручка</button>
+        <button type="button" data-action="create" data-hint="Создаём новую продажу. В ответе будет её номер, код 201.">Создать продажу</button>
+        <button type="button" data-action="update" data-hint="Меняем затраты у только что созданной продажи.">Изменить затраты</button>
+        <button type="button" data-action="remove" data-hint="Удаляем только что созданную продажу. Код 204 значит, что запись стёрта.">Удалить созданную продажу</button>
+      </div>
+      <h3>Товары</h3>
+      <div class="actions">
+        <button type="button" data-action="products" data-hint="Читаем весь каталог товаров.">Список товаров</button>
+        <button type="button" data-action="oneProduct" data-hint="Читаем один товар из каталога по номеру.">Один товар</button>
+        <button type="button" data-action="missingProduct" data-hint="Товара 999999 нет, ответ 404.">Товар не найден</button>
+        <button type="button" data-action="createProduct" data-hint="Добавляем новый товар, которого ещё не продавали.">Создать товар</button>
+        <button type="button" data-action="updateProduct" data-hint="Меняем цену у только что созданного товара.">Изменить цену</button>
+        <button type="button" data-action="removeProduct" data-hint="Удаляем новый товар. Продаж по нему нет, поэтому удаление проходит.">Удалить новый товар</button>
+        <button type="button" data-action="removeSoldProduct" data-hint="Пытаемся удалить товар, который уже есть в продажах. База не даёт это сделать, код 409.">Удалить проданный товар</button>
+      </div>
+      <h3>Менеджеры</h3>
+      <div class="actions">
+        <button type="button" data-action="managers" data-hint="Читаем список менеджеров.">Список менеджеров</button>
+        <button type="button" data-action="oneManager" data-hint="Читаем одного менеджера по номеру.">Один менеджер</button>
+        <button type="button" data-action="missingManager" data-hint="Менеджера 999999 нет, ответ 404.">Менеджер не найден</button>
+        <button type="button" data-action="createManager" data-hint="Создаём нового менеджера без заказов.">Создать менеджера</button>
+        <button type="button" data-action="updateManager" data-hint="Меняем имя у только что созданного менеджера.">Изменить имя</button>
+        <button type="button" data-action="removeManager" data-hint="Удаляем нового менеджера: заказов у него нет, код 204.">Удалить нового менеджера</button>
+        <button type="button" data-action="manager" data-hint="Пытаемся удалить менеджера, у которого уже есть заказы. Сервер отвечает 409.">Удалить менеджера с заказами</button>
+      </div>
+      <h3>Показатели</h3>
+      <div class="actions">
+        <button type="button" data-action="kpi" data-hint="Читаем четыре показателя, которые уже лежат в базе за выбранный месяц.">Показатели за месяц</button>
+        <button type="button" data-action="oneKpi" data-hint="Читаем один показатель по его номеру.">Один показатель</button>
+        <button type="button" data-action="createKpi" data-hint="Записываем отдельный показатель за январь 2020, чтобы не затереть учебные данные.">Создать показатель</button>
+        <button type="button" data-action="updateKpi" data-hint="Меняем значение у только что созданного показателя.">Изменить показатель</button>
+        <button type="button" data-action="removeKpi" data-hint="Удаляем этот учебный показатель. Показатели за 2026 год не трогаем.">Удалить показатель</button>
+      </div>
+      <h3>Курсы валют</h3>
+      <div class="actions">
+        <button type="button" data-action="rate" data-hint="Спрашиваем один курс USD к EUR у внешнего сервиса. Response time здесь включает ожидание чужого сайта.">Курс USD/EUR</button>
+        <button type="button" data-action="importRates" data-hint="Запрашиваем сразу две пары курсов и сохраняем их в базу.">Импорт двух курсов</button>
+      </div>
     </div>
     <table>
       <thead>
@@ -87,7 +124,11 @@
     const labels = { revenue: "Выручка", cost: "Затраты", avg_check: "Средний чек", profitability: "Рентабельность, %" };
     const names = { PENDING: "в очереди", STARTED: "считает воркер", RETRY: "повтор", SUCCESS: "готово", FAILURE: "ошибка" };
     const runButton = document.querySelector("#run");
+    const hint = document.querySelector("#hint");
     let createdSaleId = null;
+    let createdProductId = null;
+    let createdManager = null;
+    let createdKpiId = null;
 
     function month() { return document.querySelector("#month").value.trim(); }
     function seconds(ms) { return (ms / 1000).toFixed(3) + " с"; }
@@ -131,13 +172,14 @@
       document.querySelector("#log").prepend(row);
     }
 
-    async function sampleSale() {
-      const listed = await call("GET", "/sales?month=" + encodeURIComponent(month()));
-      log("GET", "/sales?month=" + month(), listed);
-      const sale = Array.isArray(listed.body) ? listed.body[0] : null;
-      if (!sale) throw new Error("За " + month() + " нет продаж, не из чего взять товар и менеджера");
-      return sale;
+    async function firstOf(url) {
+      const listed = await call("GET", url);
+      const row = Array.isArray(listed.body) ? listed.body[0] : null;
+      if (!row) throw new Error("Список пуст: " + url);
+      return row;
     }
+
+    function stamp() { return Date.now().toString().slice(-6); }
 
     async function poll(taskId, startedAt) {
       const result = await call("GET", "/tasks/" + taskId);
@@ -183,19 +225,22 @@
         if (Array.isArray(result.body)) result.body = "продаж: " + result.body.length;
         log("GET", "/sales?month=" + month(), result);
       },
+      async oneSale() {
+        const sale = await firstOf("/sales?month=" + encodeURIComponent(month()));
+        log("GET", "/sales/" + sale.id, await call("GET", "/sales/" + sale.id));
+      },
       async missing() {
         log("GET", "/sales/999999", await call("GET", "/sales/999999"));
       },
       async zero() {
-        const sale = await sampleSale();
-        const url = "/sales";
-        log("POST", url, await call("POST", url, {
+        const sale = await firstOf("/sales?month=" + encodeURIComponent(month()));
+        log("POST", "/sales", await call("POST", "/sales", {
           sale_date: month() + "-15", month: month(), revenue: 0, cost: 10, orders_count: 1,
           manager_id: sale.manager_id, product_id: sale.product_id
         }));
       },
       async create() {
-        const sale = await sampleSale();
+        const sale = await firstOf("/sales?month=" + encodeURIComponent(month()));
         const result = await call("POST", "/sales", {
           sale_date: "2026-04-02", month: "2026-04", revenue: "1500.00", cost: "900.00",
           orders_count: 5, manager_id: sale.manager_id, product_id: sale.product_id
@@ -204,34 +249,124 @@
         log("POST", "/sales", result);
       },
       async update() {
-        if (!createdSaleId) throw new Error("Сначала создайте продажу");
+        if (!createdSaleId) throw new Error("Сначала нажмите «Создать продажу»");
         log("PUT", "/sales/" + createdSaleId, await call("PUT", "/sales/" + createdSaleId, { cost: "950.00" }));
       },
       async remove() {
-        if (!createdSaleId) throw new Error("Сначала создайте продажу");
+        if (!createdSaleId) throw new Error("Сначала нажмите «Создать продажу»");
         const url = "/sales/" + createdSaleId;
         log("DELETE", url, await call("DELETE", url));
         createdSaleId = null;
       },
+      async products() {
+        const result = await call("GET", "/products");
+        if (Array.isArray(result.body)) result.body = "товаров: " + result.body.length;
+        log("GET", "/products", result);
+      },
+      async oneProduct() {
+        const product = await firstOf("/products");
+        log("GET", "/products/" + product.id, await call("GET", "/products/" + product.id));
+      },
+      async missingProduct() {
+        log("GET", "/products/999999", await call("GET", "/products/999999"));
+      },
+      async createProduct() {
+        const mark = stamp();
+        const result = await call("POST", "/products", {
+          name: "Демо-товар " + mark, category: "Демо", price: "10.00", description: "для защиты"
+        });
+        createdProductId = result.body && result.body.id;
+        log("POST", "/products", result);
+      },
+      async updateProduct() {
+        if (!createdProductId) throw new Error("Сначала нажмите «Создать товар»");
+        log("PUT", "/products/" + createdProductId, await call("PUT", "/products/" + createdProductId, {
+          name: "Демо-товар", category: "Демо", price: "12.50", description: "цена изменена"
+        }));
+      },
+      async removeProduct() {
+        if (!createdProductId) throw new Error("Сначала нажмите «Создать товар»");
+        const url = "/products/" + createdProductId;
+        log("DELETE", url, await call("DELETE", url));
+        createdProductId = null;
+      },
+      async removeSoldProduct() {
+        const sale = await firstOf("/sales?month=" + encodeURIComponent(month()));
+        log("DELETE", "/products/" + sale.product_id, await call("DELETE", "/products/" + sale.product_id));
+      },
+      async managers() {
+        const result = await call("GET", "/managers");
+        if (Array.isArray(result.body)) result.body = "менеджеров: " + result.body.length;
+        log("GET", "/managers", result);
+      },
+      async oneManager() {
+        const manager = await firstOf("/managers");
+        log("GET", "/managers/" + manager.id, await call("GET", "/managers/" + manager.id));
+      },
+      async missingManager() {
+        log("GET", "/managers/999999", await call("GET", "/managers/999999"));
+      },
+      async createManager() {
+        const mark = stamp();
+        const result = await call("POST", "/managers", {
+          username: "demo" + mark, email: "demo" + mark + "@example.com", password: "test_only_123"
+        });
+        createdManager = result.status === 201 ? result.body : null;
+        log("POST", "/managers", result);
+      },
+      async updateManager() {
+        if (!createdManager) throw new Error("Сначала нажмите «Создать менеджера»");
+        const result = await call("PUT", "/managers/" + createdManager.id, {
+          username: createdManager.username + "_2", email: createdManager.email
+        });
+        if (result.status === 200) createdManager = result.body;
+        log("PUT", "/managers/" + createdManager.id, result);
+      },
+      async removeManager() {
+        if (!createdManager) throw new Error("Сначала нажмите «Создать менеджера»");
+        const url = "/managers/" + createdManager.id;
+        log("DELETE", url, await call("DELETE", url));
+        createdManager = null;
+      },
       async manager() {
-        const listed = await call("GET", "/managers");
-        log("GET", "/managers", { ...listed, body: Array.isArray(listed.body) ? "менеджеров: " + listed.body.length : listed.body });
-        const manager = Array.isArray(listed.body) ? listed.body[0] : null;
-        if (!manager) throw new Error("Менеджеров нет");
+        const manager = await firstOf("/managers");
         log("DELETE", "/managers/" + manager.id, await call("DELETE", "/managers/" + manager.id));
       },
       async kpi() {
         log("GET", "/kpi?month=" + month(), await call("GET", "/kpi?month=" + encodeURIComponent(month())));
       },
+      async oneKpi() {
+        const metric = await firstOf("/kpi?month=" + encodeURIComponent(month()));
+        log("GET", "/kpi/" + metric.id, await call("GET", "/kpi/" + metric.id));
+      },
+      async createKpi() {
+        const result = await call("POST", "/kpi", { period: "2020-01", metric_name: "revenue", value: "10.00" });
+        createdKpiId = result.body && result.body.id;
+        log("POST", "/kpi", result);
+      },
+      async updateKpi() {
+        if (!createdKpiId) throw new Error("Сначала нажмите «Создать показатель»");
+        log("PUT", "/kpi/" + createdKpiId, await call("PUT", "/kpi/" + createdKpiId, { value: "12.50" }));
+      },
+      async removeKpi() {
+        if (!createdKpiId) throw new Error("Сначала нажмите «Создать показатель»");
+        const url = "/kpi/" + createdKpiId;
+        log("DELETE", url, await call("DELETE", url));
+        createdKpiId = null;
+      },
       async rate() {
         log("GET", "/rates/USD/EUR", await call("GET", "/rates/USD/EUR"));
+      },
+      async importRates() {
+        log("POST", "/rates/import", await call("POST", "/rates/import", [["USD", "EUR"], ["GBP", "USD"]]));
       }
     };
 
-    document.querySelector(".actions").addEventListener("click", async (event) => {
+    document.querySelector("#actions").addEventListener("click", async (event) => {
       const button = event.target.closest("button");
       if (!button) return;
       button.disabled = true;
+      hint.textContent = button.dataset.hint || "";
       try {
         await actions[button.dataset.action]();
       } catch (error) {
