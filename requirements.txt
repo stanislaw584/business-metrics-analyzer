@@ -15,8 +15,9 @@ alembic
 faker
 python-dotenv
 pytest
+
 # Для PostgreSQL (необязательно):
-# psycopg2-binary
+psycopg2-binary
 pydantic>=2
 fastapi
 uvicorn
