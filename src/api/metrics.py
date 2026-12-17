@@ -1,37 +1,33 @@
-from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Response
-from kombu.exceptions import OperationalError as BrokerError
-from redis.exceptions import RedisError
+from fastapi import APIRouter, BackgroundTasks, Depends, Response
 
 from src.api.dependencies import get_uow
 from src.schemas.kpi import KpiCreate, KpiRead, KpiUpdate, Month
 from src.schemas.sale import PositiveInt
 from src.services.kpi_service import KpiService
-from src.worker.celery_app import celery_app
-from src.worker.tasks import recalculate_kpi
+from src.uow import UnitOfWork
 
 router = APIRouter(tags=["KPI"])
 
 
+def _recalculate(month: str, session_factory) -> None:
+    uow = UnitOfWork(session_factory=session_factory)
+    KpiService(uow).calculate_for_month(month)
+
+
 @router.post("/kpi/recalculate/{month}", status_code=202)
-def recalculate(month: Month):
-    try:
-        task = recalculate_kpi.delay(month)
-    except (BrokerError, RedisError) as exc:
-        raise HTTPException(503, "Очередь задач недоступна") from exc
-    return {"task_id": task.id}
+def recalculate(
+    month: Month,
+    background: BackgroundTasks,
+    uow: UnitOfWork = Depends(get_uow)
+):
+    background.add_task(
+        _recalculate,
+        month,
+        uow.session_factory
+    )
 
-
-@router.get("/tasks/{task_id}")
-def task_status(task_id: UUID):
-    try:
-        task = celery_app.AsyncResult(str(task_id))
-        status = task.state
-        result = task.result if status == "SUCCESS" else None
-    except RedisError as exc:
-        raise HTTPException(503, "Хранилище статусов недоступно") from exc
-    return {"status": status, "result": result}
+    return {"status": "accepted"}
 
 
 @router.post("/kpi", response_model=KpiRead, status_code=201)
@@ -50,7 +46,11 @@ def get_metric(metric_id: PositiveInt, uow=Depends(get_uow)):
 
 
 @router.put("/kpi/{metric_id}", response_model=KpiRead)
-def update_metric(metric_id: PositiveInt, data: KpiUpdate, uow=Depends(get_uow)):
+def update_metric(
+    metric_id: PositiveInt,
+    data: KpiUpdate,
+    uow=Depends(get_uow)
+):
     return KpiService(uow).update(metric_id, data)
 
 
