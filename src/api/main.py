@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import Depends, FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 
+from src.api.demo import router as demo_router
 from src.api.dependencies import get_uow
 from src.api.metrics import router
 from src.api.rates import router as rates_router
@@ -15,6 +16,7 @@ from src.services.sale_service import SaleService
 from src.uow import UnitOfWork
 
 app = FastAPI(title="Business Metrics Analyzer")
+app.include_router(demo_router)
 app.include_router(router)
 app.include_router(rates_router)
 Uow = Annotated[UnitOfWork, Depends(get_uow)]

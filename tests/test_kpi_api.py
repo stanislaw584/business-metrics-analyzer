@@ -57,6 +57,15 @@ def test_queue_unavailable(client, monkeypatch):
     assert client.post("/kpi/recalculate/2026-01").status_code == 503
 
 
+def test_demo_page(client):
+    page = client.get("/demo")
+    assert page.status_code == 200
+    assert "Celery" in page.text
+    assert "Response time" in page.text
+    assert "recalculate-local" not in page.text
+    assert "Вариант Б" not in page.text
+
+
 def test_status_unavailable(client, monkeypatch):
     class Offline:
         @property

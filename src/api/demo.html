@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Демонстрация API</title>
+  <style>
+    :root {
+      --paper: #f3efe6;
+      --ink: #1c1915;
+      --muted: #5e584e;
+      --line: #d8d0c2;
+      --a: #1e4d3a;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 18px/1.45 "Segoe UI", sans-serif; }
+    main { max-width: 980px; margin: 0 auto; padding: 28px 20px 56px; }
+    h1 { margin: 0 0 8px; font-size: 34px; font-weight: 650; letter-spacing: -0.02em; }
+    h2 { margin: 28px 0 8px; font-size: 22px; }
+    p { margin: 0; }
+    .lead { color: var(--muted); max-width: 70ch; }
+    .controls, .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin: 16px 0; }
+    label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--muted); }
+    input { font: inherit; width: 140px; padding: 8px 10px; border: 1px solid var(--line); background: #fff; }
+    button { font: inherit; padding: 10px 14px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+    button.primary { border-color: var(--a); background: var(--a); color: #fff; }
+    button:disabled { opacity: 0.55; cursor: wait; }
+    .times { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .time { background: #fff; border: 1px solid var(--line); border-top: 5px solid var(--a); padding: 14px 16px; }
+    .time strong { display: block; font-size: 32px; font-weight: 650; }
+    .time span { color: var(--muted); font-size: 15px; }
+    .status { margin-top: 12px; font-size: 20px; }
+    pre { margin: 12px 0 0; padding: 12px; background: #fff; border: 1px solid var(--line); white-space: pre-wrap; font: 15px/1.4 Consolas, monospace; }
+    table { width: 100%; border-collapse: collapse; background: #fff; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; font-size: 15px; }
+    th { color: var(--muted); font-weight: 650; }
+    td.path { font-family: Consolas, monospace; }
+    @media (max-width: 700px) { .times { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Демонстрация API</h1>
+    <p class="lead">Response time — это время до ответа сервера. У пересчёта KPI оно заканчивается на коде 202: задача уже в Redis, а воркер Celery считает дальше. Второе число включает эту работу.</p>
+
+    <h2>Вариант А. Очередь Celery</h2>
+    <div class="controls">
+      <label>Месяц
+        <input id="month" value="2026-01" maxlength="7">
+      </label>
+      <button class="primary" id="run" type="button">Поставить пересчёт в очередь</button>
+    </div>
+    <div class="times">
+      <div class="time">
+        <strong id="api-time">—</strong>
+        <span>Response time. Столько занял POST /kpi/recalculate/{month}: ответ 202 и task_id, расчёт ещё не входил в это время.</span>
+      </div>
+      <div class="time">
+        <strong id="total-time">—</strong>
+        <span>От нажатия до готовых цифр. Сюда входит ответ API и работа воркера, пока статус не станет SUCCESS.</span>
+      </div>
+    </div>
+    <div class="status" id="status">не запускался</div>
+    <pre id="body">—</pre>
+
+    <h2>Остальные запросы</h2>
+    <p class="lead">У каждого запроса своё response time: сервер отвечает только когда операция закончена. Фоновой очереди здесь нет.</p>
+    <div class="actions">
+      <button type="button" data-action="sales">Продажи за месяц</button>
+      <button type="button" data-action="missing">Продажа не найдена</button>
+      <button type="button" data-action="zero">Нулевая выручка</button>
+      <button type="button" data-action="create">Создать продажу</button>
+      <button type="button" data-action="update">Изменить затраты</button>
+      <button type="button" data-action="remove">Удалить созданную продажу</button>
+      <button type="button" data-action="manager">Менеджер с заказами</button>
+      <button type="button" data-action="kpi">Сохранённые показатели</button>
+      <button type="button" data-action="rate">Курс USD/EUR</button>
+    </div>
+    <table>
+      <thead>
+        <tr><th>Запрос</th><th>Код</th><th>Response time</th><th>Ответ</th></tr>
+      </thead>
+      <tbody id="log"></tbody>
+    </table>
+  </main>
+  <script>
+    const labels = { revenue: "Выручка", cost: "Затраты", avg_check: "Средний чек", profitability: "Рентабельность, %" };
+    const names = { PENDING: "в очереди", STARTED: "считает воркер", RETRY: "повтор", SUCCESS: "готово", FAILURE: "ошибка" };
+    const runButton = document.querySelector("#run");
+    let createdSaleId = null;
+
+    function month() { return document.querySelector("#month").value.trim(); }
+    function seconds(ms) { return (ms / 1000).toFixed(3) + " с"; }
+
+    function metricsText(result) {
+      if (!result) return "Цифр пока нет";
+      return Object.entries(labels).map(([key, label]) => label + ": " + (result[key] ?? "—")).join("\n");
+    }
+
+    async function call(method, url, payload) {
+      const started = performance.now();
+      const options = { method };
+      if (payload !== undefined) {
+        options.headers = { "Content-Type": "application/json" };
+        options.body = JSON.stringify(payload);
+      }
+      const response = await fetch(url, options);
+      const responseMs = performance.now() - started;
+      const text = await response.text();
+      let body = text;
+      if (text) {
+        try { body = JSON.parse(text); } catch { body = text; }
+      } else {
+        body = "пусто";
+      }
+      return { status: response.status, responseMs, body };
+    }
+
+    function preview(body) {
+      const text = typeof body === "string" ? body : JSON.stringify(body);
+      return text.length > 180 ? text.slice(0, 180) + "…" : text;
+    }
+
+    function log(method, url, result) {
+      const row = document.createElement("tr");
+      row.innerHTML = "<td class='path'></td><td></td><td></td><td></td>";
+      row.children[0].textContent = method + " " + url;
+      row.children[1].textContent = result.status;
+      row.children[2].textContent = seconds(result.responseMs);
+      row.children[3].textContent = preview(result.body);
+      document.querySelector("#log").prepend(row);
+    }
+
+    async function sampleSale() {
+      const listed = await call("GET", "/sales?month=" + encodeURIComponent(month()));
+      log("GET", "/sales?month=" + month(), listed);
+      const sale = Array.isArray(listed.body) ? listed.body[0] : null;
+      if (!sale) throw new Error("За " + month() + " нет продаж, не из чего взять товар и менеджера");
+      return sale;
+    }
+
+    async function poll(taskId, startedAt) {
+      const result = await call("GET", "/tasks/" + taskId);
+      const status = result.body.status || "неизвестно";
+      document.querySelector("#status").textContent = (names[status] || status) + ", задача " + taskId;
+      document.querySelector("#body").textContent = metricsText(result.body.result);
+      if (status === "PENDING" || status === "STARTED" || status === "RETRY") {
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        return poll(taskId, startedAt);
+      }
+      document.querySelector("#total-time").textContent = seconds(performance.now() - startedAt);
+    }
+
+    runButton.addEventListener("click", async () => {
+      runButton.disabled = true;
+      document.querySelector("#status").textContent = "отправляем";
+      document.querySelector("#api-time").textContent = "—";
+      document.querySelector("#total-time").textContent = "—";
+      const startedAt = performance.now();
+      try {
+        const queued = await call("POST", "/kpi/recalculate/" + month());
+        document.querySelector("#api-time").textContent = seconds(queued.responseMs);
+        log("POST", "/kpi/recalculate/" + month(), queued);
+        if (queued.status !== 202) {
+          document.querySelector("#status").textContent = "ошибка " + queued.status;
+          document.querySelector("#body").textContent = preview(queued.body);
+          document.querySelector("#total-time").textContent = seconds(performance.now() - startedAt);
+          return;
+        }
+        document.querySelector("#status").textContent = "в очереди, task_id " + queued.body.task_id;
+        await poll(queued.body.task_id, startedAt);
+      } catch (error) {
+        document.querySelector("#status").textContent = "запрос не выполнился";
+        document.querySelector("#body").textContent = String(error);
+      } finally {
+        runButton.disabled = false;
+      }
+    });
+
+    const actions = {
+      async sales() {
+        const result = await call("GET", "/sales?month=" + encodeURIComponent(month()));
+        if (Array.isArray(result.body)) result.body = "продаж: " + result.body.length;
+        log("GET", "/sales?month=" + month(), result);
+      },
+      async missing() {
+        log("GET", "/sales/999999", await call("GET", "/sales/999999"));
+      },
+      async zero() {
+        const sale = await sampleSale();
+        const url = "/sales";
+        log("POST", url, await call("POST", url, {
+          sale_date: month() + "-15", month: month(), revenue: 0, cost: 10, orders_count: 1,
+          manager_id: sale.manager_id, product_id: sale.product_id
+        }));
+      },
+      async create() {
+        const sale = await sampleSale();
+        const result = await call("POST", "/sales", {
+          sale_date: "2026-04-02", month: "2026-04", revenue: "1500.00", cost: "900.00",
+          orders_count: 5, manager_id: sale.manager_id, product_id: sale.product_id
+        });
+        createdSaleId = result.body && result.body.id;
+        log("POST", "/sales", result);
+      },
+      async update() {
+        if (!createdSaleId) throw new Error("Сначала создайте продажу");
+        log("PUT", "/sales/" + createdSaleId, await call("PUT", "/sales/" + createdSaleId, { cost: "950.00" }));
+      },
+      async remove() {
+        if (!createdSaleId) throw new Error("Сначала создайте продажу");
+        const url = "/sales/" + createdSaleId;
+        log("DELETE", url, await call("DELETE", url));
+        createdSaleId = null;
+      },
+      async manager() {
+        const listed = await call("GET", "/managers");
+        log("GET", "/managers", { ...listed, body: Array.isArray(listed.body) ? "менеджеров: " + listed.body.length : listed.body });
+        const manager = Array.isArray(listed.body) ? listed.body[0] : null;
+        if (!manager) throw new Error("Менеджеров нет");
+        log("DELETE", "/managers/" + manager.id, await call("DELETE", "/managers/" + manager.id));
+      },
+      async kpi() {
+        log("GET", "/kpi?month=" + month(), await call("GET", "/kpi?month=" + encodeURIComponent(month())));
+      },
+      async rate() {
+        log("GET", "/rates/USD/EUR", await call("GET", "/rates/USD/EUR"));
+      }
+    };
+
+    document.querySelector(".actions").addEventListener("click", async (event) => {
+      const button = event.target.closest("button");
+      if (!button) return;
+      button.disabled = true;
+      try {
+        await actions[button.dataset.action]();
+      } catch (error) {
+        log("—", button.textContent, { status: "—", responseMs: 0, body: String(error) });
+      } finally {
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
