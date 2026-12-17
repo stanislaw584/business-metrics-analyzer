@@ -20,7 +20,7 @@ class Kpi(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     period: Mapped[str] = mapped_column(String(7), nullable=False)  # YYYY-MM
     metric_name: Mapped[str] = mapped_column(ForeignKey("metric_settings.metric_name"), nullable=False)
-    value: Mapped[Decimal] = mapped_column(Numeric(12, 4), nullable=False)
+    value: Mapped[Decimal] = mapped_column(Numeric(30, 4), nullable=False)
     calculated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     metric: Mapped["MetricSetting"] = relationship(back_populates="kpis")

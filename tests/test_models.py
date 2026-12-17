@@ -8,7 +8,7 @@ from src.models import Sale, User
 
 
 def test_metadata_tables():
-    assert set(Base.metadata.tables) == {"users", "products", "sales", "kpi", "reports", "metric_settings"}
+    assert set(Base.metadata.tables) == {"users", "products", "sales", "kpi", "reports", "metric_settings", "exchange_rates"}
 
 
 def test_unique_username(session):
