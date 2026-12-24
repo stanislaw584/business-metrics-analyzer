@@ -1,0 +1,28 @@
+name: Тесты
+
+on: [push]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Получить код
+        uses: actions/checkout@v4
+
+      - name: Установить Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - name: Установить зависимости
+        run: python -m pip install -r requirements.txt
+
+      - name: Юнит-тесты
+        run: python -m pytest tests/unit -v
+
+      - name: Интеграционные тесты
+        run: python -m pytest tests/integration -v
+
+      - name: Остальные тесты проекта
+        run: python -m pytest --ignore=tests/unit --ignore=tests/integration -v
