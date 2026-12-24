@@ -43,3 +43,13 @@ def test_empty_file(tmp_path):
 
     with pytest.raises(ValueError, match="нет клиентов"):
         build_ltv_report(load_customers(path))
+
+
+def test_clients_without_orders(tmp_path):
+    path = write_csv(
+        tmp_path,
+        "customer_id,orders_count,total_amount,lifetime_years\n1,0,0,1\n",
+    )
+
+    with pytest.raises(ValueError, match="нет заказов"):
+        build_ltv_report(load_customers(path))
